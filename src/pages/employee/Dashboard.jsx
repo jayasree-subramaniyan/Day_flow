@@ -1,6 +1,6 @@
 import React, { useContext, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { User, Calendar, Clock, LogOut, Bell, Edit3, CheckCircle, XCircle } from 'lucide-react';
+import { User, Calendar, Clock, LogOut, Bell, Edit3, CheckCircle, XCircle, FileText, Download } from 'lucide-react';
 
 const EmployeeDashboard = () => {
   const { user, logout } = useContext(AuthContext);
@@ -14,8 +14,13 @@ const EmployeeDashboard = () => {
     address: user?.address || ''
   });
 
+  // Leave state
+  const [leaveForm, setLeaveForm] = useState({ type: 'Paid', from: '', to: '', remarks: '' });
+  const [leaveRequests, setLeaveRequests] = useState([
+    { id: 1, type: 'Sick Leave', from: '2026-08-25', to: '2026-08-26', status: 'Pending', remarks: 'Personal' }
+  ]);
+
   const handleProfileSave = () => {
-    // Mock save logic
     user.phone = profileData.phone;
     user.address = profileData.address;
     setIsEditing(false);
@@ -23,6 +28,15 @@ const EmployeeDashboard = () => {
 
   const handleCheckInOut = () => {
     setIsCheckedIn(!isCheckedIn);
+  };
+
+  const handleLeaveSubmit = (e) => {
+    e.preventDefault();
+    setLeaveRequests([
+      { id: Date.now(), ...leaveForm, status: 'Pending' },
+      ...leaveRequests
+    ]);
+    setLeaveForm({ type: 'Paid', from: '', to: '', remarks: '' });
   };
 
   return (
@@ -33,22 +47,21 @@ const EmployeeDashboard = () => {
         
         <div className="nav-links">
           <div className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
-            <User size={20} />
-            Profile
+            <User size={20} /> Profile
           </div>
           <div className={`nav-item ${activeTab === 'attendance' ? 'active' : ''}`} onClick={() => setActiveTab('attendance')}>
-            <Clock size={20} />
-            Attendance
+            <Clock size={20} /> Attendance
           </div>
           <div className={`nav-item ${activeTab === 'leave' ? 'active' : ''}`} onClick={() => setActiveTab('leave')}>
-            <Calendar size={20} />
-            Leave Requests
+            <Calendar size={20} /> Leave Requests
+          </div>
+          <div className={`nav-item ${activeTab === 'payroll' ? 'active' : ''}`} onClick={() => setActiveTab('payroll')}>
+            <FileText size={20} /> Salary Slip
           </div>
         </div>
 
         <div className="nav-item text-muted" onClick={logout} style={{ marginTop: 'auto' }}>
-          <LogOut size={20} />
-          Logout
+          <LogOut size={20} /> Logout
         </div>
       </aside>
 
@@ -62,7 +75,7 @@ const EmployeeDashboard = () => {
           
           {/* Dayflow Alert Center */}
           <div style={{ position: 'relative' }}>
-            <div className="card" style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <div className="card" style={{ padding: '0.75rem 1rem', display: 'flex', gap: '0.75rem', alignItems: 'center', background: 'rgba(59,130,246,0.05)', borderColor: 'rgba(59,130,246,0.2)' }}>
               <Bell size={18} className="text-muted" />
               <div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--accent-primary)' }}>DAYFLOW ALERTS</div>
@@ -114,13 +127,7 @@ const EmployeeDashboard = () => {
                 <div>
                   <label className="text-muted text-sm">Phone Number</label>
                   {isEditing ? (
-                    <input 
-                      type="text" 
-                      className="input-field" 
-                      style={{ padding: '0.25rem 0.5rem' }} 
-                      value={profileData.phone}
-                      onChange={(e) => setProfileData({...profileData, phone: e.target.value})}
-                    />
+                    <input type="text" className="input-field" style={{ padding: '0.25rem 0.5rem' }} value={profileData.phone} onChange={(e) => setProfileData({...profileData, phone: e.target.value})} />
                   ) : (
                     <div>{user?.phone || 'Not provided'}</div>
                   )}
@@ -128,13 +135,7 @@ const EmployeeDashboard = () => {
                 <div>
                   <label className="text-muted text-sm">Address</label>
                   {isEditing ? (
-                    <input 
-                      type="text" 
-                      className="input-field" 
-                      style={{ padding: '0.25rem 0.5rem', width: '100%' }} 
-                      value={profileData.address}
-                      onChange={(e) => setProfileData({...profileData, address: e.target.value})}
-                    />
+                    <input type="text" className="input-field" style={{ padding: '0.25rem 0.5rem', width: '100%' }} value={profileData.address} onChange={(e) => setProfileData({...profileData, address: e.target.value})} />
                   ) : (
                     <div>{user?.address || 'Not provided'}</div>
                   )}
@@ -145,12 +146,12 @@ const EmployeeDashboard = () => {
             <div className="card">
               <h3 className="mb-4">Recent Activity</h3>
               <div className="flex items-center gap-3 mb-3">
-                <CheckCircle size={16} className="text-muted" />
+                <CheckCircle size={16} className="text-success" />
                 <div className="text-sm">Attendance marked for today</div>
               </div>
               <div className="flex items-center gap-3 mb-3">
-                <Calendar size={16} className="text-muted" />
-                <div className="text-sm">Leave request pending</div>
+                <Clock size={16} className="text-warning" />
+                <div className="text-sm">Leave request pending HR approval</div>
               </div>
             </div>
           </div>
@@ -177,20 +178,10 @@ const EmployeeDashboard = () => {
             </div>
 
             <div className="flex gap-3">
-              <button 
-                className={`btn ${isCheckedIn ? 'btn-secondary' : 'btn-primary'}`} 
-                style={{ flex: 1 }}
-                onClick={handleCheckInOut}
-                disabled={isCheckedIn}
-              >
+              <button className={`btn ${isCheckedIn ? 'btn-secondary' : 'btn-primary'}`} style={{ flex: 1 }} onClick={handleCheckInOut} disabled={isCheckedIn}>
                 {isCheckedIn ? 'Checked In' : 'Check In'}
               </button>
-              <button 
-                className="btn btn-secondary" 
-                style={{ flex: 1 }}
-                onClick={handleCheckInOut}
-                disabled={!isCheckedIn}
-              >
+              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={handleCheckInOut} disabled={!isCheckedIn}>
                 Check Out
               </button>
             </div>
@@ -198,9 +189,90 @@ const EmployeeDashboard = () => {
         )}
 
         {activeTab === 'leave' && (
-          <div className="card">
-            <h3>Leave Management</h3>
-            <p className="text-muted">Coming in Phase 3...</p>
+          <div className="grid-2">
+            <div className="card">
+              <h3 className="mb-4">Apply for Leave</h3>
+              <form onSubmit={handleLeaveSubmit}>
+                <div className="input-group">
+                  <label>Leave Type</label>
+                  <select className="input-field" value={leaveForm.type} onChange={e => setLeaveForm({...leaveForm, type: e.target.value})} required>
+                    <option value="Paid">Paid Leave</option>
+                    <option value="Sick">Sick Leave</option>
+                    <option value="Unpaid">Unpaid Leave</option>
+                  </select>
+                </div>
+                
+                <div className="grid-2 gap-3 mb-3">
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label>From Date</label>
+                    <input type="date" className="input-field" value={leaveForm.from} onChange={e => setLeaveForm({...leaveForm, from: e.target.value})} required />
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label>To Date</label>
+                    <input type="date" className="input-field" value={leaveForm.to} onChange={e => setLeaveForm({...leaveForm, to: e.target.value})} required />
+                  </div>
+                </div>
+
+                <div className="input-group">
+                  <label>Remarks</label>
+                  <textarea className="input-field" rows="3" value={leaveForm.remarks} onChange={e => setLeaveForm({...leaveForm, remarks: e.target.value})} placeholder="Reason for leave..."></textarea>
+                </div>
+
+                <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Submit Request</button>
+              </form>
+            </div>
+
+            <div className="card">
+              <h3 className="mb-4">Leave History</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {leaveRequests.map(req => (
+                  <div key={req.id} style={{ padding: '1rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                    <div className="flex justify-between items-center mb-2">
+                      <div style={{ fontWeight: 600 }}>{req.type}</div>
+                      <span className={`status-badge ${req.status === 'Pending' ? 'status-leave' : req.status === 'Approved' ? 'status-present' : 'status-absent'}`}>
+                        {req.status}
+                      </span>
+                    </div>
+                    <div className="text-sm text-muted mb-1">{req.from} to {req.to}</div>
+                    <div className="text-sm">{req.remarks}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'payroll' && (
+          <div className="card" style={{ maxWidth: '600px', margin: '0 auto' }}>
+            <div className="flex justify-between items-center mb-4 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+              <div>
+                <h3>Salary Slip</h3>
+                <div className="text-muted text-sm">August 2026</div>
+              </div>
+              <button className="btn btn-secondary">
+                <Download size={16} /> Download
+              </button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="flex justify-between">
+                <span className="text-muted">Basic Salary</span>
+                <span>₹{user?.basicSalary || 30000}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Allowances</span>
+                <span>₹{user?.allowances || 5000}</span>
+              </div>
+              <div className="flex justify-between" style={{ color: 'var(--danger)' }}>
+                <span className="text-muted" style={{ color: 'var(--danger)' }}>Deductions</span>
+                <span>- ₹{user?.deductions || 2000}</span>
+              </div>
+              
+              <div className="flex justify-between mt-2 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-primary)' }}>
+                <span>Net Salary</span>
+                <span>₹{(user?.basicSalary || 30000) + (user?.allowances || 5000) - (user?.deductions || 2000)}</span>
+              </div>
+            </div>
           </div>
         )}
       </main>
